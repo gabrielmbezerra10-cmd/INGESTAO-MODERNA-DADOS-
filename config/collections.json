@@ -1,0 +1,8 @@
+{
+  "movies":          {"modo_carga": "incremental", "campo_watermark": "lastupdated", "tipo_watermark": "string",   "excluir_campos": [],                 "batch_size": 1000},
+  "comments":        {"modo_carga": "incremental", "campo_watermark": "date",        "tipo_watermark": "datetime", "excluir_campos": [],                 "batch_size": 5000},
+  "users":           {"modo_carga": "full",        "campo_watermark": null,          "tipo_watermark": null,       "excluir_campos": ["password"],       "batch_size": 1000},
+  "theaters":        {"modo_carga": "full",        "campo_watermark": null,          "tipo_watermark": null,       "excluir_campos": [],                 "batch_size": 1000},
+  "sessions":        {"modo_carga": "full",        "campo_watermark": null,          "tipo_watermark": null,       "excluir_campos": ["jwt"],            "batch_size": 1000},
+  "embedded_movies": {"modo_carga": "full",        "campo_watermark": null,          "tipo_watermark": null,       "excluir_campos": ["plot_embedding"], "batch_size": 500}
+}
