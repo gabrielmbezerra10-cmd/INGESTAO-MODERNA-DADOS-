@@ -1,0 +1,23 @@
+# Configuração geral do pipeline (sem credenciais)
+catalogo: trabalho_mflix
+
+schemas:
+  landing: landing
+  bronze: bronze
+
+volumes:
+  landing: mflix            # arquivos .jsonl gravados pela frente A
+  checkpoints: checkpoints  # controle interno do Auto Loader (frente B)
+
+tabelas:
+  log: control_ingestion_log
+  quarentena: quarantine_records
+
+origem:
+  database: sample_mflix
+  source_path: mongodb_atlas
+  secret_scope: mflix
+  secret_key: mongo-uri
+
+qualidade:
+  limiar_divergencia: 0.01  # acima de 1% a execução é FAILED
