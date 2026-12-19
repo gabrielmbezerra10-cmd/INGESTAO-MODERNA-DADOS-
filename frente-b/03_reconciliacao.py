@@ -47,14 +47,24 @@ def tabela_log(cfg: dict, teste: bool = False) -> str:
 
 
 def _execucao_aberta(log: str, ingestion_id: str):
-    """Retorna a única execução aberta no log para a ingestão"""
+    """Retorna a única execução aberta no log para a ingestão."""
     linhas = (
         spark.table(log)
-        .where((F.col("_ingestion_id") == ingestion_id) & F.col("end_time").isNull())
+        .where(
+            (F.col("_ingestion_id") == ingestion_id)
+            & F.col("end_time").isNull()
+        )
+        .limit(2)
         .collect()
     )
     if len(linhas) != 1:
-        raise ValueError(f"Esperada 1 execução aberta no log para {ingestion_id}; encontradas {len(linhas)}")
+        quantidade = "2 ou mais" if len(linhas) == 2 else "0"
+
+        raise ValueError(
+            f"Esperada 1 execução aberta no log para "
+            f"{ingestion_id}; encontradas {quantidade}"
+        )
+
     return linhas[0]
 
 
