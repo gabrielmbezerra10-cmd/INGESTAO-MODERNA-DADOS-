@@ -5,7 +5,7 @@
 # ///
 # MAGIC %md
 # MAGIC # Laboratório de testes
-# MAGIC Pasta, checkpoint e tabela são apagados no fim
+# MAGIC Pasta, checkpoint e tabela são apagados na ultima célula
 
 # COMMAND ----------
 
@@ -26,14 +26,22 @@ REAL = caminhos(cfg, "users")
 
 shutil.rmtree(TESTE["origem"], ignore_errors=True)
 shutil.rmtree(TESTE["checkpoint"], ignore_errors=True)
-spark.sql(f"DROP TABLE IF EXISTS {TESTE['tabela']}")
-spark.sql(f"CREATE TABLE {TESTE['tabela']} LIKE {REAL['tabela']}")  # mesma estrutura da Bronze real
+for chave in ("tabela", "quarentena"):
+    spark.sql(f"DROP TABLE IF EXISTS {TESTE[chave]}")
+    spark.sql(f"CREATE TABLE {TESTE[chave]} LIKE {REAL[chave]}")
 os.makedirs(TESTE["origem"])
 print(TESTE)
 
 # COMMAND ----------
 
-# Gerador de arquivos no formato do contrato
+# MAGIC %md
+# MAGIC ======================================================
+# MAGIC
+# MAGIC ### VERSÃO ANTIGA
+
+# COMMAND ----------
+
+# Gerador de arquivos no formato do contrato (VERSÃO ANTIGA)
 USERS = [
     {"_id": {"$oid": "59b99db4cfa9a34dcd7885b6"}, "name": "Ned Stark", "email": "ned.stark@email.com"},
     {"_id": {"$oid": "59b99db4cfa9a34dcd7885b7"}, "name": "Robert Baratheon", "email": "robert.baratheon@email.com"},
@@ -107,6 +115,81 @@ carregar_e_contar()
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC ======================================================
+# MAGIC
+# MAGIC ### VERSÃO NOVA
+
+# COMMAND ----------
+
+# Gerador de arquivos no formato do contrato
+def linha(doc: dict, **mudancas) -> dict:
+    body = json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    registro = {
+        "_source_id": doc["_id"]["$oid"],
+        "body": body,
+        "_record_hash": hashlib.sha256(body.encode("utf-8")).hexdigest(),
+        "_ingestion_id": str(uuid.uuid4()),
+        "_source_path": "mongodb_atlas",
+        "_load_type": "full",
+    }
+    registro.update(mudancas)
+    return registro
+
+
+def gravar_arquivo(linhas: list) -> None:
+    agora = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
+    caminho = f"{TESTE['origem']}/users_{agora}_{uuid.uuid4()}.jsonl"
+    with open(caminho, "w", encoding="utf-8") as f:
+        for item in linhas:
+            texto = item if isinstance(item, str) else json.dumps(item, ensure_ascii=False)
+            f.write(texto + "\n")
+
+
+def carregar_e_contar():
+    print(carregar_bronze(**TESTE))
+    print("Bronze:", spark.table(TESTE["tabela"]).count(),
+          "| Quarentena:", spark.table(TESTE["quarentena"]).count())
+
+
+def usuario(n: int, **campos) -> dict:
+    return {"_id": {"$oid": f"59b99db4cfa9a34dcd7885{n:02x}"}, **campos}
+
+# COMMAND ----------
+
+# Testando Schema Drift
+
+gravar_arquivo([
+    linha(usuario(1, name="Ned Stark", email="ned@winterfell.org")),
+    linha(usuario(2, name="Arya Stark", email="arya@winterfell.org", phone="+55 85 9999-0000")), # campo novo
+    linha(usuario(3, name="Hodor")), # campo ausente
+    linha(usuario(4, name="Bran Stark", email="bran@winterfell.org", age="10")), # idade como texto
+    linha(usuario(5, name="Sansa Stark", email="sansa@winterfell.org", age=13)), # idade como número
+])
+carregar_e_contar()
+display(spark.table(TESTE["tabela"]).select("_source_id", "body"))
+
+# COMMAND ----------
+
+# Testando linhas que quebram o estabelecido no contrato.md
+
+ok = usuario(6, name="Jon Snow", email="jon@nightswatch.org")
+adulterada = linha(usuario(7, name="Theon"))
+adulterada["body"] = adulterada["body"].replace("Theon", "Reek")  # body mudou depois do hash
+
+gravar_arquivo([
+    linha(ok),                                                 # válida
+    '{"_source_id": "59b99db4cfa9a34dcd788599", "body": ',     # JSON cortado no meio
+    linha(usuario(8, name="Sem id"), _source_id=None),         # _source_id nulo
+    linha(usuario(9, name="Trocado"), _source_id="abc123"),    # _id do body diferente
+    adulterada,                                                # hash não confere
+    linha(usuario(10, name="Extra"), _campo_novo="x"),         # campo fora do contrato
+])
+carregar_e_contar()
+display(spark.table(TESTE["quarentena"]).select("motivo", "registro_bruto", "arquivo_origem"))
+
+# COMMAND ----------
+
 # Métricas de cada merge
 display(
     spark.sql(f"DESCRIBE HISTORY {TESTE['tabela']}")
@@ -137,8 +220,8 @@ for item in sorted(os.listdir(TESTE["checkpoint"])):
 
 # COMMAND ----------
 
-# Limpeza
-spark.sql(f"DROP TABLE IF EXISTS {TESTE['tabela']}")
+for chave in ("tabela", "quarentena"):
+    spark.sql(f"DROP TABLE IF EXISTS {TESTE[chave]}")
 shutil.rmtree(TESTE["origem"], ignore_errors=True)
 shutil.rmtree(TESTE["checkpoint"], ignore_errors=True)
 print("Ambiente de teste removido")
