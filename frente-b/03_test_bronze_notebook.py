@@ -17,6 +17,7 @@
 import hashlib
 import shutil
 import uuid
+import copy
 from datetime import datetime, timezone
 
 cfg, _ = carregar_config()
@@ -39,6 +40,8 @@ USERS = [
     {"_id": {"$oid": "59b99db5cfa9a34dcd7885b8"}, "name": "Jaime Lannister", "email": "jaime.lanister@email.com"},
 ]
 
+ARYA = {"_id": {"$oid": "59b99db6cfa9a34dcd7885b9"}, "name": "Arya Stark", "email": "arya.stark@email.com"}
+
 
 def gravar_arquivo(docs: list[dict]) -> str:
     ingestion_id = str(uuid.uuid4())
@@ -59,28 +62,62 @@ def gravar_arquivo(docs: list[dict]) -> str:
     return caminho
 
 
-def contar() -> int:
-    return spark.table(TESTE["tabela"]).count()
+def carregar_e_contar():
+    print(carregar_bronze(**TESTE))
+    print("Linhas na tabela:", spark.table(TESTE["tabela"]).count())
 
 # COMMAND ----------
 
-# Primeira carga full (3 usuários)
-print(gravar_arquivo(USERS))
-print(carregar_bronze(**TESTE))
-print("Linhas na tabela:", contar())
+# Primeira carga full
+gravar_arquivo(USERS)
+carregar_e_contar()
 
 # COMMAND ----------
 
 # rodar de novo, sem gerar arquivo novo
-print(carregar_bronze(**TESTE))
-print("Linhas na tabela:", contar())
+gravar_arquivo(USERS)
+carregar_e_contar()
 
 # COMMAND ----------
 
-# segunda carga full, com os mesmos 3 usuários em um arquivo novo
-print(gravar_arquivo(USERS))
-print(carregar_bronze(**TESTE))
-print("Linhas na tabela:", contar())
+# gerando uma nova versão onde Ned tem email diferente
+alterados = copy.deepcopy(USERS)
+alterados[0]["email"] = "ned@winterfell.org"
+gravar_arquivo(alterados)
+carregar_e_contar()
+
+display(
+    spark.table(TESTE["tabela"])
+    .where("_source_id = '59b99db4cfa9a34dcd7885b6'")
+    .select("_source_id", "body", "_ingestion_id", "_ingestion_timestamp")
+)
+
+# COMMAND ----------
+
+# testando gravar dois arquivos com a mesma usuária nova
+gravar_arquivo([ARYA])
+gravar_arquivo([ARYA])
+carregar_e_contar()
+
+# COMMAND ----------
+
+# Fazendo o auto loader reler todos os arquivos a partir do checkpoint
+shutil.rmtree(TESTE["checkpoint"])
+carregar_e_contar()
+
+# COMMAND ----------
+
+# Métricas de cada merge
+display(
+    spark.sql(f"DESCRIBE HISTORY {TESTE['tabela']}")
+    .where("operation = 'MERGE'")
+    .select(
+        "version",
+        F.col("operationMetrics")["numSourceRows"].alias("lidas_no_lote"),
+        F.col("operationMetrics")["numTargetRowsInserted"].alias("inseridas"),
+    )
+    .orderBy("version")
+)
 
 # COMMAND ----------
 
@@ -90,7 +127,7 @@ display(
     .groupBy("_source_id", "_record_hash")
     .agg(F.count("*").alias("vezes"), F.collect_set("_ingestion_id").alias("execucoes"))
 )
-display(spark.table(TESTE["tabela"]).limit(3))
+display(spark.table(TESTE["tabela"]).limit(10))
 
 # COMMAND ----------
 
