@@ -18,7 +18,7 @@
 | Quarentena | `trabalho_mflix.bronze.quarantine_records` |
 | Secret | scope `mflix`, key `mongo-uri` |
 
-A criação de catálogo, schemas, volumes e tabelas fica só no `frente-b/01_setup_bronze`.
+A criação de catálogo, schemas, volumes e tabelas fica só no `notebooks/07_setup_bronze`.
 
 ## 2. Arquivo da landing (A escreve, B lê)
 
