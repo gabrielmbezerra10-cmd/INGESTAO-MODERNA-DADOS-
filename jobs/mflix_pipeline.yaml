@@ -2,6 +2,9 @@ resources:
   jobs:
     mflix_pipeline:
       name: mflix_pipeline
+      email_notifications:
+        on_failure:
+          - caio.vianacb@gmail.com
       tasks:
         - task_key: setup
           notebook_task:
@@ -27,7 +30,7 @@ resources:
       performance_target: PERFORMANCE_OPTIMIZED
       parent_path: /Workspace/Users/caio.vianacb@gmail.com
       triggers:
-        - pause_status: UNPAUSED
+        - pause_status: PAUSED
           periodic:
             interval: 1
             unit: DAYS

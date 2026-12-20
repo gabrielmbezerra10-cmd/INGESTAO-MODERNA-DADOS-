@@ -10,7 +10,7 @@ resources:
               collection: "{{job.parameters.collection}}"
             source: WORKSPACE
           max_retries: 2
-          min_retry_interval_millis: 900000
+          min_retry_interval_millis: 60000
           retry_on_timeout: true
           disable_auto_optimization: false
         - task_key: bronze
