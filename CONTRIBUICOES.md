@@ -6,7 +6,7 @@
 |--------|--------------------------|
 | Gabriel Maia | **Extração e controle:** criação dos secrets (`00_setup_secrets`), configuração (`01_config`), extração em lotes com projection, paginação por `_id` e retry (`02_extractor`), gravação da landing e hash (`03_landing`), watermark e log da extração (`04_control`), job de extração (`jobs/ingestion_job`), testes unitários (`05_unit_tests`), correções de integração (watermark com `PARTIAL`, documentos sem watermark, mensagens de erro com URI mascarada) |
 | Caio Viana | **Camada Bronze e qualidade:** estrutura do Data Lake e DDL (`07_setup_bronze`), carga com Auto Loader, idempotência com `MERGE`, validação de contrato e quarentena (`08_loader_bronze`), reconciliação, checagens de qualidade e status (`09_reconciliacao`), laboratórios (`10_…`, `11_…`), job da Bronze (`jobs/bronze_job`), reset do ambiente (`06_reset_ambiente`), Jobs e orquestração (`jobs/*.yaml`), reorganização do repositório, execuções e evidências |
-| Ambos | Contrato entre as frentes (`docs/CONTRATO.md`), arquitetura, revisão cruzada dos Pull Requests, README e apresentação |
+| Ambos | Contrato entre as frentes (`docs/CONTRATO.md`), arquitetura, revisão cruzada dos Pull Requests e README |
 
 ## Detalhamento por commit
 
