@@ -9,7 +9,7 @@
 
 # COMMAND ----------
 
-# MAGIC %run ./02_loader_bronze
+# MAGIC %run ./08_loader_bronze
 
 # COMMAND ----------
 
