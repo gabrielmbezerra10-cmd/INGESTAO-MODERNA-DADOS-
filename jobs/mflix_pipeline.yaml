@@ -1,0 +1,33 @@
+resources:
+  jobs:
+    mflix_pipeline:
+      name: mflix_pipeline
+      tasks:
+        - task_key: setup
+          notebook_task:
+            notebook_path: /Workspace/Users/caio.vianacb@gmail.com/INGESTAO-MODERNA-DADOS-/notebooks/07_setup_bronze
+            source: WORKSPACE
+        - task_key: colecoes
+          depends_on:
+            - task_key: setup
+          for_each_task:
+            inputs: "{{tasks.setup.values.colecoes}}"
+            concurrency: 1
+            task:
+              task_key: colecoes_iteration
+              run_job_task:
+                job_id: 316261857886455
+                job_parameters:
+                  collection: "{{input}}"
+          email_notifications:
+            on_failure:
+              - caio.vianacb@gmail.com
+      queue:
+        enabled: true
+      performance_target: PERFORMANCE_OPTIMIZED
+      parent_path: /Workspace/Users/caio.vianacb@gmail.com
+      triggers:
+        - pause_status: UNPAUSED
+          periodic:
+            interval: 1
+            unit: DAYS

@@ -1,0 +1,28 @@
+resources:
+  jobs:
+    mflix_colecao:
+      name: mflix_colecao
+      tasks:
+        - task_key: extracao
+          notebook_task:
+            notebook_path: /Workspace/Users/caio.vianacb@gmail.com/INGESTAO-MODERNA-DADOS-/jobs/ingestion_job
+            base_parameters:
+              collection: "{{job.parameters.collection}}"
+            source: WORKSPACE
+          max_retries: 2
+          min_retry_interval_millis: 900000
+          retry_on_timeout: true
+          disable_auto_optimization: false
+        - task_key: bronze
+          depends_on:
+            - task_key: extracao
+          notebook_task:
+            notebook_path: /Workspace/Users/caio.vianacb@gmail.com/INGESTAO-MODERNA-DADOS-/jobs/bronze_job
+            source: WORKSPACE
+      queue:
+        enabled: true
+      parameters:
+        - name: collection
+          default: comments
+      performance_target: PERFORMANCE_OPTIMIZED
+      parent_path: /Workspace/Users/caio.vianacb@gmail.com
