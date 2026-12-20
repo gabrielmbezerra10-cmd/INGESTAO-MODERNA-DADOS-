@@ -100,10 +100,7 @@ Motivos, na ordem em que são testados: linha não é JSON válido; `_source_id`
 
 ## 6. Regras
 
-- **Watermark:** vale a `watermark_final` da última execução `SUCCESS` ou `PARTIAL` da coleção.
-  `PARTIAL` também conta porque os válidos foram carregados e os inválidos estão preservados na quarentena;
-  reler a mesma janela não os corrigiria. Filtro `>` (estritamente maior).
-  Sem execução anterior, lê tudo, sem filtro. Sem novidades, `watermark_final = watermark_inicial`.
+- **Watermark:** será utilizada a `watermark_final` da última execução encerrada da coleção com status `SUCCESS` ou `PARTIAL`, sendo que, para execuções com status `PARTIAL`, a quantidade de documentos lidos na origem deverá ser exatamente igual à soma dos documentos gravados no destino, ignorados por idempotência e persistidos na quarentena (`qtd_lida_origem = qtd_gravada_destino + qtd_ignorada + qtd_quarentena`). Execuções com status `FAILED`, não finalizadas ou com status `PARTIAL` que apresentem divergência na reconciliação não deverão avançar a watermark. O filtro incremental utilizará o operador `>` (estritamente maior). Caso não exista uma execução elegível anterior com watermark válida, será realizada uma carga inicial completa, sem filtro. Quando não houver novos documentos, a `watermark_final` permanecerá igual à `watermark_inicial`.
 - **Reconciliação:** `divergencia = |lida - (gravada + ignorada + quarentena)| / lida`
   (com `lida = 0`: zero se nada chegou; 100% se algo chegou)
 - **Acumulada:** a mesma fórmula, somando as execuções `SUCCESS` e `PARTIAL` da coleção mais a atual
