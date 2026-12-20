@@ -6,7 +6,7 @@
 # MAGIC %md
 # MAGIC ## Reconciliação, qualidade e status
 # MAGIC Só define funções. 
-# MAGIC Precisa do `02_loader_bronze` carregado antes
+# MAGIC Precisa do `08_loader_bronze` carregado antes
 # MAGIC
 
 # COMMAND ----------

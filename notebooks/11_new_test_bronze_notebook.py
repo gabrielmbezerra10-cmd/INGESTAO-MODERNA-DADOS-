@@ -8,15 +8,15 @@
 # MAGIC Simula a frente A (linha no log + arquivo na landing) e roda o ponto de entrada da frente B.
 # MAGIC Tudo em tabelas de teste, apagadas no fim. 
 # MAGIC
-# MAGIC Pré-requisito: rodar antes `01_setup_bronze`.
+# MAGIC Pré-requisito: rodar antes `07_setup_bronze`.
 
 # COMMAND ----------
 
-# MAGIC %run ./02_loader_bronze
+# MAGIC %run ./08_loader_bronze
 
 # COMMAND ----------
 
-# MAGIC %run ./03_reconciliacao
+# MAGIC %run ./09_reconciliacao
 
 # COMMAND ----------
 
