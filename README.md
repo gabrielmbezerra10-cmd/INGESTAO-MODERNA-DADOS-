@@ -22,6 +22,28 @@ MongoDB Atlas ──(ingestion_job)──► Landing (Volume, JSON Lines) ──
                                          control_ingestion_log ◄──── abre (A) ─── fecha (B) ┘
 ```
 
+```mermaid
+flowchart LR
+    subgraph ORIGEM
+        M[("MongoDB Atlas<br/>sample_mflix")]
+    end
+ 
+    subgraph DATABRICKS["Databricks — Unity Catalog (trabalho_mflix)"]
+        direction TB
+        L["Landing Volume<br/>(arquivos .jsonl)"]
+        A["Auto Loader<br/>availableNow, chamado pelo Job"]
+        B[("Bronze<br/>(Delta — append only)")]
+        Q[("quarantine_records")]
+        C[("control_ingestion_log")]
+        L --> A --> B
+        A --> Q
+        A --> C
+    end
+ 
+    M -->|"extração<br/>(jobs/ingestion_job)"| L
+    M -.->|"a extração abre a<br/>execução no log"| C
+```
+
 - **Frente A, extração e controle:** lê o MongoDB em lotes, grava um arquivo `.jsonl` por coleção e
   execução na landing e abre a linha da execução no log.
 - **Frente B, Bronze e qualidade:** lê a landing com Auto Loader, valida cada linha, grava os válidos na
